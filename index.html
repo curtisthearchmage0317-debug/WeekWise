@@ -174,7 +174,7 @@ function unlockAlarmAudio(){
   return true;
  }catch(e){console.warn('Audio unlock failed',e);return false;}
 }
-async function playAlarm(sound='classic'){
+async function playAlarm(sound='classic',durationMs=null){
  try{
   if(!unlockAlarmAudio())throw new Error('Web Audio is unavailable.');
   const c=audioContext;
@@ -188,7 +188,7 @@ async function playAlarm(sound='classic'){
    digital:[[1046,0,220],[784,300,220],[1046,600,220],[784,900,220],[1046,1200,360]]
   };
   const notes=patterns[sound]||patterns.classic;
-  let stopped=false,timer=null;
+  let stopped=false,timer=null,stopTimer=null;
   const active=[];
   const master=c.createGain();master.gain.value=.9;master.connect(c.destination);
   const playPattern=()=>{
@@ -209,12 +209,14 @@ async function playAlarm(sound='classic'){
   const stop=()=>{
    if(stopped)return;stopped=true;
    if(timer)clearInterval(timer);
+   if(stopTimer)clearTimeout(stopTimer);
    active.forEach(o=>{try{o.stop()}catch(e){}});
    try{master.disconnect()}catch(e){}
   };
   window.alarmAudio={pause:stop,currentTime:0};
   playPattern();
   timer=setInterval(playPattern,2100);
+  if(Number.isFinite(durationMs)&&durationMs>0)stopTimer=setTimeout(stop,durationMs);
   return true;
  }catch(e){console.error('WeekWise alarm audio failed:',e);return false;}
 }
@@ -222,7 +224,7 @@ function checkReminders(){if(activeAlarm)return;let now=Date.now();for(let i of 
 $('date').addEventListener('change',()=>{$('priority').value=priorityForDate($('date').value)});
 // Unlock iOS Safari audio during a real user gesture so later in-app alarms can sound.
 ['pointerdown','touchstart','keydown'].forEach(type=>document.addEventListener(type,()=>{unlockAlarmAudio();},{once:true,passive:true}));['category','kind','title'].forEach(id=>$(id).addEventListener(id==='title'?'input':'change',updateStepSuggestions));$('suggestSteps').onclick=()=>{$('steps').value=suggestedSteps().join('\n')};
-$('previewAlarmSound').onclick=async()=>{let b=$('previewAlarmSound');b.disabled=true;let original=b.textContent;b.textContent='Playing preview…';let played=await playAlarm($('alarmSound').value);if(!played)alert('WeekWise could not start audio. Check device volume and browser/site sound permissions, then tap Preview sound again.');setTimeout(()=>{b.disabled=false;b.textContent=original;},1300);};$('alarmSound').addEventListener('change',()=>{if(window.alarmAudio&&typeof window.alarmAudio.pause==='function')window.alarmAudio.pause();});$('addBtn').onclick=()=>newItem();$('addSelected').onclick=()=>newItem();$('prev').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render()};$('next').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render()};$('todayBtn').onclick=()=>{viewDate=new Date();selected=iso(new Date());render()};$('cancelModal').onclick=closeModal;
+$('previewAlarmSound').onclick=async()=>{let b=$('previewAlarmSound');b.disabled=true;let original=b.textContent;b.textContent='Playing preview…';let played=await playAlarm($('alarmSound').value,5000);if(!played)alert('WeekWise could not start audio. Check device volume and browser/site sound permissions, then tap Preview sound again.');setTimeout(()=>{b.disabled=false;b.textContent=original;},5200);};$('alarmSound').addEventListener('change',()=>{if(window.alarmAudio&&typeof window.alarmAudio.pause==='function')window.alarmAudio.pause();});$('addBtn').onclick=()=>newItem();$('addSelected').onclick=()=>newItem();$('prev').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render()};$('next').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render()};$('todayBtn').onclick=()=>{viewDate=new Date();selected=iso(new Date());render()};$('cancelModal').onclick=closeModal;
 $('itemForm').onsubmit=e=>{e.preventDefault();if($('time').value&&$('endTime').value&&$('endTime').value<=$('time').value){alert('End time must be later than start time.');$('endTime').focus();return}let id=$('itemId').value||crypto.randomUUID(),old=data.items.find(x=>x.id===id);let obj={id,title:$('title').value.trim(),kind:$('kind').value,priority:$('priority').value,category:$('category').value,date:$('date').value,time:$('time').value,endTime:$('endTime').value,reminderHours:$('reminderHours').value,alarmMinutes:$('alarmMinutes').value,alarmSound:$('alarmSound').value,duration:$('duration').value,steps:$('steps').value.split('\n').map(s=>s.trim()).filter(Boolean).join('\n'),notes:$('notes').value,repeat:$('repeat').value,seriesId:old?.seriesId||id,completed:old?.completed||false,summary:old?.summary||'',actualDuration:old?.actualDuration||0,completedAt:old?.completedAt||null};if(old)data.items=data.items.map(x=>x.id===id?obj:x);else data.items.push(obj);fired.delete(id);persist();closeModal();selected=obj.date;viewDate=parseDate(obj.date);render()};
 $('summaryForm').onsubmit=e=>{e.preventDefault();let s=$('summaryText').value.trim();if(s.length<8)return;finish($('summaryId').value,s,$('actualDuration').value)};
 $('cancelSummary').onclick=()=>$('summaryModal').classList.remove('show');
