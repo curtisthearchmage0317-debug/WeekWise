@@ -19,9 +19,31 @@ function json(data, status = 200, origin = "") {
 function validUuid(value) {
   return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
-function getSchedules(item, now) {
+function localDateTimeToEpoch(date, time, timeZone) {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute, 0);
+  let guess = target;
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  });
+  for (let i = 0; i < 4; i++) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(guess))
+      .filter(p => p.type !== "literal").map(p => [p.type, Number(p.value)]));
+    const represented = Date.UTC(parts.year, parts.month - 1, parts.day,
+      parts.hour, parts.minute, parts.second);
+    const adjustment = target - represented;
+    guess += adjustment;
+    if (adjustment === 0) break;
+  }
+  return guess;
+}
+function getSchedules(item, now, timeZone) {
   if (!item || item.completed || !item.time || !/^\d{4}-\d{2}-\d{2}$/.test(item.date || "") || !/^\d{2}:\d{2}$/.test(item.time || "")) return [];
-  const due = new Date(item.date + "T" + item.time + ":00").getTime();
+  let due;
+  try { due = localDateTimeToEpoch(item.date, item.time, timeZone); }
+  catch { due = new Date(item.date + "T" + item.time + ":00Z").getTime(); }
   if (!Number.isFinite(due) || due <= now || due > now + MAX_DAYS_AHEAD * 86400000) return [];
   const title = String(item.title || "Scheduled item").slice(0, 100);
   const kind = item.kind === "event" ? "event" : "task";
@@ -83,11 +105,14 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON" }, 400, origin); }
     const deviceId = body?.deviceId;
     const items = body?.items;
+    const timeZone = typeof body?.timeZone === "string" ? body.timeZone : "UTC";
     if (!validUuid(deviceId) || !Array.isArray(items) || items.length > MAX_ITEMS) {
       return json({ error: "Invalid device or item list" }, 400, origin);
     }
+    try { new Intl.DateTimeFormat("en-US", { timeZone }).format(new Date()); }
+    catch { return json({ error: "Invalid time zone" }, 400, origin); }
     const now = Date.now();
-    const reminders = items.flatMap(item => getSchedules(item, now));
+    const reminders = items.flatMap(item => getSchedules(item, now, timeZone));
     await env.DB.prepare(
       "INSERT INTO devices (device_id, updated_at) VALUES (?, ?) ON CONFLICT(device_id) DO UPDATE SET updated_at = excluded.updated_at"
     ).bind(deviceId, Math.floor(now / 1000)).run();
