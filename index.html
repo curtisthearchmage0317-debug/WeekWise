@@ -165,42 +165,63 @@ function finish(id,summary,duration){let i=data.items.find(x=>x.id===id);if(!i)r
 function stopAlarm(){activeAlarm=null;$('alarm').classList.remove('show');try{if(window.alarmAudio){window.alarmAudio.pause();window.alarmAudio.currentTime=0}}catch(e){}}
 function sendNotice(i,title,body){if('Notification'in window&&Notification.permission==='granted'){try{new Notification(title,{body,tag:'weekwise-'+i.id+'-'+body.replace(/[^a-z0-9]/gi,'')})}catch(e){}}}
 function triggerAlarm(i,when){if(activeAlarm)return;activeAlarm=i.id;$('alarmTitle').textContent=i.title;$('alarmDetail').textContent=`${when} · ${nice(i.date)} ${i.time||''} · ${i.category}`;$('alarm').classList.add('show');playAlarm(i.alarmSound||'classic');sendNotice(i,'WeekWise alarm: '+i.title,when+' before your scheduled item.')}
-async function playAlarm(sound='classic'){
+function unlockAlarmAudio(){
  try{
   const AudioAPI=window.AudioContext||window.webkitAudioContext;
-  if(!AudioAPI)throw new Error('Web Audio is not supported by this browser.');
+  if(!AudioAPI)return false;
+  if(!audioContext||audioContext.state==='closed')audioContext=new AudioAPI();
+  if(audioContext.state!=='running')audioContext.resume().catch(e=>console.warn('Audio unlock failed',e));
+  return true;
+ }catch(e){console.warn('Audio unlock failed',e);return false;}
+}
+async function playAlarm(sound='classic'){
+ try{
+  if(!unlockAlarmAudio())throw new Error('Web Audio is unavailable.');
+  const c=audioContext;
+  if(c.state!=='running')await c.resume();
+  if(c.state!=='running')throw new Error('Audio is still suspended. Tap the page once and retry.');
   if(window.alarmAudio&&typeof window.alarmAudio.pause==='function')window.alarmAudio.pause();
-  let c=audioContext;
-  if(!c||c.state==='closed'){c=new AudioAPI();audioContext=c;}
-  const resume=c.state==='running'?Promise.resolve():c.resume();
-  await resume;
-  if(c.state!=='running')throw new Error('Audio is blocked. Tap the preview button again after interacting with the page.');
   const patterns={
-   classic:[[880,0,180],[880,280,180],[880,560,260]],
-   chime:[[660,0,240],[880,260,260],[660,620,240],[990,900,340]],
-   rising:[[440,0,190],[554,230,190],[659,460,190],[880,690,300]],
-   digital:[[1046,0,110],[784,150,110],[1046,300,110],[784,450,110],[1046,600,220]]
+   classic:[[880,0,260],[880,380,260],[880,760,420]],
+   chime:[[660,0,320],[880,380,340],[660,850,320],[990,1250,480]],
+   rising:[[440,0,300],[554,360,300],[659,720,300],[880,1080,480]],
+   digital:[[1046,0,220],[784,300,220],[1046,600,220],[784,900,220],[1046,1200,360]]
   };
-  const notes=patterns[sound]||patterns.classic,oscillators=[];
-  const master=c.createGain();master.gain.value=.7;master.connect(c.destination);
-  notes.forEach(([freq,delay,duration])=>{
-   const o=c.createOscillator(),g=c.createGain(),start=c.currentTime+delay/1000,end=start+duration/1000;
-   o.type=sound==='digital'?'square':'triangle';
-   o.frequency.setValueAtTime(freq,start);
-   g.gain.setValueAtTime(.0001,start);
-   g.gain.exponentialRampToValueAtTime(.22,start+.025);
-   g.gain.setValueAtTime(.22,Math.max(start+.03,end-.045));
-   g.gain.exponentialRampToValueAtTime(.0001,end);
-   o.connect(g);g.connect(master);o.start(start);o.stop(end+.02);oscillators.push(o);
-  });
-  let stopped=false;
-  const stop=()=>{if(stopped)return;stopped=true;try{oscillators.forEach(o=>{try{o.stop()}catch(e){}});master.disconnect();}catch(e){}};
+  const notes=patterns[sound]||patterns.classic;
+  let stopped=false,timer=null;
+  const active=[];
+  const master=c.createGain();master.gain.value=.9;master.connect(c.destination);
+  const playPattern=()=>{
+   if(stopped||c.state!=='running')return;
+   const base=c.currentTime+.04;
+   notes.forEach(([freq,delay,duration])=>{
+    const o=c.createOscillator(),g=c.createGain(),start=base+delay/1000,end=start+duration/1000;
+    o.type=sound==='digital'?'square':'sine';
+    o.frequency.setValueAtTime(freq,start);
+    g.gain.setValueAtTime(.0001,start);
+    g.gain.exponentialRampToValueAtTime(.32,start+.035);
+    g.gain.setValueAtTime(.32,Math.max(start+.04,end-.06));
+    g.gain.exponentialRampToValueAtTime(.0001,end);
+    o.connect(g);g.connect(master);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}};
+    o.start(start);o.stop(end+.03);active.push(o);
+   });
+  };
+  const stop=()=>{
+   if(stopped)return;stopped=true;
+   if(timer)clearInterval(timer);
+   active.forEach(o=>{try{o.stop()}catch(e){}});
+   try{master.disconnect()}catch(e){}
+  };
   window.alarmAudio={pause:stop,currentTime:0};
+  playPattern();
+  timer=setInterval(playPattern,2100);
   return true;
  }catch(e){console.error('WeekWise alarm audio failed:',e);return false;}
 }
 function checkReminders(){if(activeAlarm)return;let now=Date.now();for(let i of data.items){if(i.completed||!i.time)continue;let due=itemDateTime(i).getTime();if(!Number.isFinite(due))continue;let schedules=[{key:'reminder',at:due-Number(i.reminderHours??1)*3600000,type:'reminder',label:(i.reminderHours??1)+' hour(s) reminder'},{key:'custom-alarm',at:due-Number(i.alarmMinutes??30)*60000,type:'alarm',label:(i.alarmMinutes??30)+' minute alarm'},{key:'alarm-15',at:due-15*60000,type:'alarm',label:'15-minute alarm'},{key:'alarm-5',at:due-5*60000,type:'alarm',label:'5-minute alarm'}];for(let s of schedules){let key=i.id+'-'+s.key;if(fired.has(key)||now<s.at||now>=due+3600000)continue;fired.add(key);if(s.type==='reminder'){sendNotice(i,'WeekWise reminder: '+i.title,'Your item is scheduled in '+(i.reminderHours??1)+' hour(s).');}else{triggerAlarm(i,s.label);return}}}}
-$('date').addEventListener('change',()=>{$('priority').value=priorityForDate($('date').value)});['category','kind','title'].forEach(id=>$(id).addEventListener(id==='title'?'input':'change',updateStepSuggestions));$('suggestSteps').onclick=()=>{$('steps').value=suggestedSteps().join('\n')};
+$('date').addEventListener('change',()=>{$('priority').value=priorityForDate($('date').value)});
+// Unlock iOS Safari audio during a real user gesture so later in-app alarms can sound.
+['pointerdown','touchstart','keydown'].forEach(type=>document.addEventListener(type,()=>{unlockAlarmAudio();},{once:true,passive:true}));['category','kind','title'].forEach(id=>$(id).addEventListener(id==='title'?'input':'change',updateStepSuggestions));$('suggestSteps').onclick=()=>{$('steps').value=suggestedSteps().join('\n')};
 $('previewAlarmSound').onclick=async()=>{let b=$('previewAlarmSound');b.disabled=true;let original=b.textContent;b.textContent='Playing preview…';let played=await playAlarm($('alarmSound').value);if(!played)alert('WeekWise could not start audio. Check device volume and browser/site sound permissions, then tap Preview sound again.');setTimeout(()=>{b.disabled=false;b.textContent=original;},1300);};$('alarmSound').addEventListener('change',()=>{if(window.alarmAudio&&typeof window.alarmAudio.pause==='function')window.alarmAudio.pause();});$('addBtn').onclick=()=>newItem();$('addSelected').onclick=()=>newItem();$('prev').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render()};$('next').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render()};$('todayBtn').onclick=()=>{viewDate=new Date();selected=iso(new Date());render()};$('cancelModal').onclick=closeModal;
 $('itemForm').onsubmit=e=>{e.preventDefault();if($('time').value&&$('endTime').value&&$('endTime').value<=$('time').value){alert('End time must be later than start time.');$('endTime').focus();return}let id=$('itemId').value||crypto.randomUUID(),old=data.items.find(x=>x.id===id);let obj={id,title:$('title').value.trim(),kind:$('kind').value,priority:$('priority').value,category:$('category').value,date:$('date').value,time:$('time').value,endTime:$('endTime').value,reminderHours:$('reminderHours').value,alarmMinutes:$('alarmMinutes').value,alarmSound:$('alarmSound').value,duration:$('duration').value,steps:$('steps').value.split('\n').map(s=>s.trim()).filter(Boolean).join('\n'),notes:$('notes').value,repeat:$('repeat').value,seriesId:old?.seriesId||id,completed:old?.completed||false,summary:old?.summary||'',actualDuration:old?.actualDuration||0,completedAt:old?.completedAt||null};if(old)data.items=data.items.map(x=>x.id===id?obj:x);else data.items.push(obj);fired.delete(id);persist();closeModal();selected=obj.date;viewDate=parseDate(obj.date);render()};
 $('summaryForm').onsubmit=e=>{e.preventDefault();let s=$('summaryText').value.trim();if(s.length<8)return;finish($('summaryId').value,s,$('actualDuration').value)};
