@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#172033">
+<title>Weekwise — Calendar & Focus</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#687386;--line:#e2e7ef;--accent:#5267d8;--accent2:#e9edff;--red:#c33b48;--amber:#a76b00;--green:#247a57;--shadow:0 8px 28px #1c2a4410}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--accent);color:white;font-weight:650}button.secondary{background:#eef1f7;color:var(--ink)}button.danger{background:#fcebed;color:var(--red)}button.small{padding:6px 9px;font-size:13px}.app{max-width:1180px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.brand{font-size:25px;font-weight:850;letter-spacing:-.7px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:13px}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.layout{display:grid;grid-template-columns: minmax(0,1.6fr) minmax(290px,.9fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:var(--shadow);min-width:0}.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}.cal-head h2{margin:0;font-size:20px}.monthnav{display:flex;gap:6px}.monthnav button{padding:7px 11px}.weekdays,.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.weekdays div{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:7px 0}.day{min-height:94px;border:1px solid var(--line);border-radius:10px;padding:7px;background:#fff;overflow:hidden}.day.out{background:#f8f9fb;color:#aab1bd}.day.today{border:2px solid var(--accent);padding:6px}.day.selected{background:var(--accent2);border-color:#9aa7f0}.daynum{font-size:12px;font-weight:750;margin-bottom:5px}.pill{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;border-radius:5px;padding:3px 5px;margin:3px 0;font-size:10px;font-weight:700;background:#edf0ff;color:#3548a9}.pill.task{background:#e8f5ef;color:#206647}.pill.urgent{background:#fdebed;color:#a52b39}.pill.soon{background:#fff2d9;color:#875700}.pill:focus{outline:2px solid var(--accent)}.side h3{margin:0 0 12px;font-size:17px}.side-section{margin-bottom:18px}.item{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0}.itemtop{display:flex;justify-content:space-between;gap:8px;align-items:start}.item strong{display:block}.meta{font-size:12px;color:var(--muted);margin-top:3px}.tag{display:inline-block;font-size:10px;font-weight:800;border-radius:20px;padding:3px 7px;background:#eef1f7;color:#4e596b;margin:4px 3px 0 0}.tag.critical{background:#fdebed;color:#a52b39}.tag.high{background:#fff2d9;color:#875700}.tag.normal{background:#e9edff;color:#3548a9}.tag.low{background:#e8f5ef;color:#206647}.empty{color:var(--muted);font-size:13px;padding:12px 2px}.section-title{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px}.section-title h3{margin:0}.modalback{position:fixed;inset:0;background:#11182788;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}.modalback.show{display:flex}.modal{background:white;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:18px;padding:20px;box-shadow:0 25px 70px #0004}.modal h2{margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:750;color:#4d5869}.field input,.field select,.field textarea{width:100%;border:1px solid #d9dfeb;border-radius:9px;padding:10px;background:#fff;color:var(--ink)}textarea{min-height:90px;resize:vertical}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.notice{border-radius:11px;padding:11px 12px;background:#f0f3ff;color:#34479c;font-size:12px;margin:12px 0}.alarm{position:fixed;inset:0;background:#7d1720eF;z-index:10;display:none;align-items:center;justify-content:center;padding:18px;color:white}.alarm.show{display:flex}.alarmbox{width:min(540px,100%);background:#fff;color:var(--ink);border-radius:18px;padding:22px}.alarmbox h2{margin:0 0 5px}.alarmbox p{color:var(--muted)}.alarmbox textarea{min-height:130px}.report{white-space:pre-wrap;background:#f7f8fc;border:1px solid var(--line);padding:14px;border-radius:12px;font-size:13px}.tabs{display:flex;gap:7px;margin-bottom:14px}.tabs button{background:#eef1f7;color:var(--ink)}.tabs button.active{background:var(--accent);color:white}.hidden{display:none!important}.foot{color:var(--muted);font-size:11px;margin:18px 2px}.listrow{display:flex;justify-content:space-between;gap:8px;align-items:center}.check{accent-color:var(--accent);width:17px;height:17px}.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 16px}.stat{border:1px solid var(--line);border-radius:11px;padding:11px;background:#fbfcff}.stat b{font-size:23px;display:block;letter-spacing:-.5px}.stat span{font-size:11px;color:var(--muted)}.countdown{font-size:12px;color:var(--muted);margin-top:4px}.bar{height:7px;background:#edf0f5;border-radius:9px;overflow:hidden;margin-top:7px}.bar>i{display:block;height:100%;background:var(--accent);border-radius:9px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.day{min-height:76px}.app{padding:13px}.panel{padding:13px}}
+@media(max-width:480px){.day{min-height:62px;padding:4px}.daynum{margin-bottom:2px}.pill{font-size:9px;padding:2px 3px}.weekdays div{font-size:10px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.brand{font-size:22px}.top{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="top"><div><div class="brand">week<span>wise</span></div><div class="sub">Plan deliberately. Follow through. See where your week went.</div></div><div class="top-actions"><button id="addBtn">＋ Add item</button><button class="secondary" id="notifyBtn">Enable reminders</button></div></header>
+ <div class="layout">
+  <main class="panel">
+   <div class="cal-head"><h2 id="monthLabel"></h2><div class="monthnav"><button class="secondary" id="prev">‹</button><button class="secondary" id="todayBtn">Today</button><button class="secondary" id="next">›</button></div></div>
+   <div class="weekdays"><div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div></div>
+   <div class="calendar" id="calendar"></div>
+   <div class="notice">Select a day to see its schedule. Add tasks or events with a priority, activity type, and optional reminder.</div>
+   <div class="section-title"><h3 id="selectedTitle">Today's plan</h3><button class="small" id="addSelected">＋ Add</button></div>
+   <div id="dayItems"></div>
+  </main>
+  <aside class="panel side">
+   <div class="tabs"><button class="active" data-tab="overview">Overview</button><button data-tab="weekly">Weekly report</button></div>
+   <section id="overviewTab">
+    <div class="statgrid"><div class="stat"><b id="streakCount">0</b><span>Day completion streak</span></div><div class="stat"><b id="dailyScore">0%</b><span>Today’s consistency score</span><div class="bar"><i id="scoreBar" style="width:0%"></i></div></div></div>
+    <div class="side-section"><h3>Deadline countdowns</h3><div id="countdowns"></div></div>
+    <div class="side-section"><h3>Coming up</h3><div id="upcoming"></div></div>
+    <div class="side-section"><h3>Priority guide</h3>
+     <div class="meta"><span class="tag critical">Critical</span> Due today / prepare immediately</div>
+     <div class="meta"><span class="tag high">High</span> Due in 1–2 days</div>
+     <div class="meta"><span class="tag normal">Normal</span> Due in 3–7 days</div>
+     <div class="meta"><span class="tag low">Low</span> More than a week away / flexible</div>
+    </div>
+    <div class="side-section"><h3>Time by activity (this week)</h3><div id="timeBreakdown"></div></div>
+   </section>
+   <section id="weeklyTab" class="hidden"><h3>Weekly update</h3><div class="meta" id="weekRange"></div><div id="weeklyReport" class="report" style="margin-top:10px"></div><div style="display:flex;gap:7px;margin-top:10px"><button class="small" id="saveReport">Save this report</button><button class="small secondary" id="copyReport">Copy</button><button class="small secondary" id="historyReports">Saved reports</button></div><div class="meta" style="margin-top:10px">Reports summarize completed tasks and logged time. Review at the end of each week.</div></section>
+  </aside>
+ </div>
+ <div class="foot">Your data is stored in this browser on this device. Export a backup regularly. Reminder delivery depends on browser permissions and whether this app remains open.</div>
+</div>
+
+<div class="modalback" id="itemModal"><div class="modal"><h2 id="modalTitle">Add task or event</h2>
+ <form id="itemForm"><input type="hidden" id="itemId"><div class="formgrid">
+  <div class="field full"><label>Title</label><input id="title" required maxlength="100" placeholder="e.g. Study biology or volleyball practice"></div>
+  <div class="field"><label>Type</label><select id="kind"><option value="task">Task</option><option value="event">Event</option></select></div>
+  <div class="field"><label>Priority / preparation urgency</label><select id="priority"><option value="critical">Critical — today</option><option value="high">High — 1–2 days</option><option value="normal" selected>Normal — 3–7 days</option><option value="low">Low — flexible</option></select></div>
+  <div class="field"><label>Activity category</label><select id="category"><option>Exercise</option><option>Learning</option><option>Hobby</option><option>Work</option><option>Personal</option><option>Chores</option><option>Social</option><option>Health</option><option>Other</option></select></div>
+  <div class="field"><label>Date</label><input id="date" type="date" required></div>
+  <div class="field"><label>Time (optional)</label><input id="time" type="time"></div>
+  <div class="field"><label>Reminder</label><select id="reminder"><option value="0">No reminder</option><option value="5">5 minutes before</option><option value="15" selected>15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></div>
+  <div class="field"><label>Expected duration (minutes)</label><input id="duration" type="number" min="0" max="1440" value="30"></div>
+  <div class="field"><label>Repeat</label><select id="repeat"><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays (Mon–Fri)</option><option value="weekly">Every week</option></select></div>
+  <div class="field full"><label>Notes / what preparation is needed</label><textarea id="notes" placeholder="Materials, location, steps, or context..."></textarea></div>
+ </div><div class="modalactions"><button type="button" class="secondary" id="cancelModal">Cancel</button><button type="submit">Save item</button></div></form></div></div>
+
+<div class="modalback" id="summaryModal"><div class="modal"><h2>Log what you did</h2><p class="sub" id="summaryPrompt"></p><form id="summaryForm"><input type="hidden" id="summaryId"><div class="field"><label>What did you do? (required to complete)</label><textarea id="summaryText" required minlength="8" placeholder="Write a short summary of what you accomplished..."></textarea></div><div class="field" style="margin-top:10px"><label>Actual time spent (minutes)</label><input type="number" id="actualDuration" min="0" max="1440" value="30"></div><div class="modalactions"><button type="button" class="secondary" id="cancelSummary">Cancel</button><button type="submit">Save summary & complete</button></div></form></div></div>
+
+<div class="modalback" id="reportModal"><div class="modal"><h2>Saved weekly report</h2><div id="savedReports"></div><div class="modalactions"><button class="secondary" id="closeReports">Close</button></div></div></div>
+<div class="alarm" id="alarm"><div class="alarmbox"><h2>⏰ Reminder</h2><p id="alarmTitle"></p><p id="alarmDetail"></p><div class="field"><label>Write a summary to dismiss this alarm and complete the item</label><textarea id="alarmSummary" placeholder="What did you do? What progress did you make?" required></textarea></div><div class="field" style="margin-top:10px"><label>Actual time spent (minutes)</label><input id="alarmDuration" type="number" min="0" max="1440" value="30"></div><div style="margin-top:14px"><button id="dismissAlarm">Save summary & dismiss</button></div><div class="meta" style="margin-top:8px">The alarm stays active until a summary is submitted.</div></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const STORE='weekwise_data_v1';
+let data=load(), viewDate=new Date(), selected=iso(new Date()), activeAlarm=null, fired=new Set();
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||{items:[],reports:[]}}catch(e){return{items:[],reports:[]}}}
+function persist(){localStorage.setItem(STORE,JSON.stringify(data))}
+function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function parseDate(s){return new Date(s+'T00:00:00')}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function nice(s){return parseDate(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
+function priorityLabel(p){return ({critical:'Critical',high:'High',normal:'Normal',low:'Low'})[p]||'Normal'}
+function itemDateTime(i){return new Date(i.date+'T'+(i.time||'23:59')+':00')}
+function render(){
+ $('monthLabel').textContent=viewDate.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const first=new Date(viewDate.getFullYear(),viewDate.getMonth(),1), start=new Date(first);start.setDate(1-first.getDay());
+ const cal=$('calendar');cal.innerHTML='';
+ for(let n=0;n<42;n++){let d=new Date(start);d.setDate(start.getDate()+n);let key=iso(d), day=document.createElement('div');day.className='day'+(d.getMonth()!==viewDate.getMonth()?' out':'')+(key===iso(new Date())?' today':'')+(key===selected?' selected':'');
+ let items=data.items.filter(x=>x.date===key&&!x.completed).sort((a,b)=>({critical:0,high:1,normal:2,low:3}[a.priority]-({critical:0,high:1,normal:2,low:3}[b.priority])));
+ day.innerHTML=`<div class="daynum">${d.getDate()}</div>`+items.slice(0,3).map(i=>`<button class="pill ${i.kind} ${i.priority==='critical'?'urgent':i.priority==='high'?'soon':''}" data-open="${i.id}" title="${esc(i.title)}">${i.kind==='event'?'●':'◆'} ${esc(i.title)}</button>`).join('')+(items.length>3?`<div class="meta">+${items.length-3} more</div>`:'');
+ day.addEventListener('click',e=>{if(e.target.closest('[data-open]'))return;selected=key;render()});cal.append(day)}
+ $('selectedTitle').textContent=nice(selected);
+ let list=data.items.filter(i=>i.date===selected).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+ $('dayItems').innerHTML=list.length?list.map(itemHTML).join(''):'<div class="empty">Nothing scheduled. Enjoy the breathing room or add something.</div>';
+ $('upcoming').innerHTML=data.items.filter(i=>!i.completed&&i.date>=iso(new Date())).sort((a,b)=>itemDateTime(a)-itemDateTime(b)).slice(0,5).map(i=>`<div class="item"><div class="itemtop"><div><strong>${esc(i.title)}</strong><div class="meta">${nice(i.date)} ${i.time||''} · ${esc(i.category)}</div></div><span class="tag ${i.priority}">${priorityLabel(i.priority)}</span></div></div>`).join('')||'<div class="empty">No upcoming items.</div>';
+ renderCountdowns();renderStats();renderBreakdown();renderReport();autoGenerateWeeklyReport();
+}
+function itemHTML(i){return `<div class="item"><div class="itemtop"><div><strong>${esc(i.title)} ${i.completed?'✓':''}</strong><div class="meta">${i.time||'Time not set'} · ${esc(i.category)} · ${i.duration||0} min planned</div><span class="tag ${i.priority}">${priorityLabel(i.priority)}</span><span class="tag">${i.kind==='event'?'Event':'Task'}</span>${i.completed?'<span class="tag low">Completed</span>':''}${i.repeat&&i.repeat!=='none'?'<span class="tag">↻ '+({daily:'Daily',weekdays:'Weekdays',weekly:'Weekly'}[i.repeat])+'</span>':''}</div><div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:end">${!i.completed?`<button class="small" data-complete="${i.id}">Done</button>`:''}<button class="small secondary" data-edit="${i.id}">Edit</button><button class="small danger" data-delete="${i.id}">×</button></div></div>${i.notes?`<div class="meta">${esc(i.notes)}</div>`:''}${i.summary?`<div class="meta"><b>Summary:</b> ${esc(i.summary)}</div>`:''}</div>`}
+function localDay(d=new Date()){return iso(d)}
+function renderStats(){
+ const today=localDay(),due=data.items.filter(i=>i.date===today),done=due.filter(i=>i.completed);
+ const score=due.length?Math.round(done.length/due.length*100):0;
+ $('dailyScore').textContent=due.length?score+'%':'—';$('scoreBar').style.width=score+'%';
+ const completedDays=new Set(data.items.filter(i=>i.completed&&i.completedAt).map(i=>localDay(new Date(i.completedAt))));
+ let cursor=new Date();let streak=0;
+ // A streak remains active if today is complete, or if the most recent completed day was yesterday.
+ if(!completedDays.has(localDay(cursor))){cursor.setDate(cursor.getDate()-1)}
+ while(completedDays.has(localDay(cursor))){streak++;cursor.setDate(cursor.getDate()-1)}
+ $('streakCount').textContent=streak;
+}
+function renderCountdowns(){
+ const now=new Date();const upcoming=data.items.filter(i=>!i.completed&&i.date>=localDay()).sort((a,b)=>itemDateTime(a)-itemDateTime(b)).slice(0,5);
+ $('countdowns').innerHTML=upcoming.length?upcoming.map(i=>{let ms=itemDateTime(i)-now;let text;if(ms<0)text='Overdue';else{let days=Math.floor(ms/86400000),hours=Math.floor(ms%86400000/3600000),mins=Math.floor(ms%3600000/60000);text=days?`${days}d ${hours}h remaining`:hours?`${hours}h ${mins}m remaining`:`${mins}m remaining`;}return `<div class="item"><div class="itemtop"><div><strong>${esc(i.title)}</strong><div class="countdown">${text} · ${nice(i.date)} ${i.time||''}</div></div><span class="tag ${i.priority}">${priorityLabel(i.priority)}</span></div></div>`}).join(''):'<div class="empty">No upcoming deadlines.</div>';
+}
+function nextRepeatDate(date,repeat){let d=parseDate(date);if(repeat==='daily')d.setDate(d.getDate()+1);else if(repeat==='weekly')d.setDate(d.getDate()+7);else if(repeat==='weekdays'){do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6)}else return null;return iso(d)}
+function scheduleNextOccurrence(item){if(!item.repeat||item.repeat==='none')return;let next=nextRepeatDate(item.date,item.repeat);if(!next)return;let exists=data.items.some(x=>x.seriesId===item.seriesId&&x.date===next);if(exists)return;data.items.push({...item,id:crypto.randomUUID(),date:next,completed:false,summary:'',actualDuration:0,completedAt:null,seriesId:item.seriesId||item.id});}
+function saveWeeklyReport(start,end,automatic=false){if(data.reports.some(r=>r.start===start&&r.end===end))return false;data.reports.unshift({start,end,text:buildReport(start,end),savedAt:new Date().toISOString(),automatic});persist();return true}
+function autoGenerateWeeklyReport(){
+ const now=new Date();let target=null;
+ // Generate the just-finished Monday–Sunday report after 8pm Sunday, or catch up on a later visit.
+ if(now.getDay()===0&&now.getHours()>=20){let [s,e]=weekBounds(localDay(now));target=[s,e]}
+ else if(now.getDay()!==0){let lastSunday=new Date(now);lastSunday.setDate(now.getDate()-now.getDay());let [s,e]=weekBounds(iso(lastSunday));target=[s,e]}
+ if(target){let created=saveWeeklyReport(target[0],target[1],true);if(created&&$('weeklyReport'))renderReport()}
+}
+function renderBreakdown(){let now=new Date(),start=new Date(now);start.setDate(now.getDate()-((now.getDay()+6)%7));start.setHours(0,0,0,0);let items=data.items.filter(i=>i.completed&&i.completedAt&&new Date(i.completedAt)>=start);let map={};items.forEach(i=>map[i.category]=(map[i.category]||0)+(Number(i.actualDuration)||Number(i.duration)||0));let total=Object.values(map).reduce((a,b)=>a+b,0);$('timeBreakdown').innerHTML=total?Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="listrow meta"><span>${esc(k)}</span><b>${v} min (${Math.round(v/total*100)}%)</b></div>`).join(''):`<div class="empty">Complete items with a time estimate to build your activity breakdown.</div>`}
+function weekBounds(date){let d=new Date(date+'T00:00:00'),m=new Date(d);m.setDate(d.getDate()-((d.getDay()+6)%7));let e=new Date(m);e.setDate(m.getDate()+6);return[iso(m),iso(e)]}
+function buildReport(start,end){let items=data.items.filter(i=>i.date>=start&&i.date<=end),done=items.filter(i=>i.completed),mins=done.reduce((s,i)=>s+(Number(i.actualDuration)||Number(i.duration)||0),0),cats={};done.forEach(i=>cats[i.category]=(cats[i.category]||0)+(Number(i.actualDuration)||Number(i.duration)||0));let out=`WEEKLY UPDATE\n${nice(start)} – ${nice(end)}\n\nOVERVIEW\n${done.length} of ${items.length} scheduled items completed.\n${Math.round(mins/60*10)/10} hours logged from completed items.\n\nTIME BY ACTIVITY\n${Object.keys(cats).length?Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`• ${k}: ${Math.round(v/60*10)/10} hours (${v} min)`).join('\n'):'No completed activity logged.'}\n\nCOMPLETED\n${done.length?done.map(i=>`• ${i.title} — ${i.category}; ${i.actualDuration||i.duration||0} min\n  ${i.summary||'No summary entered.'}`).join('\n'):'Nothing marked complete.'}\n\nSTILL OPEN\n${items.filter(i=>!i.completed).length?items.filter(i=>!i.completed).map(i=>`• ${i.title} — ${i.date}, ${priorityLabel(i.priority)} priority`).join('\n'):'All scheduled items completed.'}\n\nREFLECTION\nWhat went well? What should get more attention next week?`;
+return out}
+function renderReport(){let [s,e]=weekBounds(iso(new Date()));let saved=data.reports.find(r=>r.start===s&&r.end===e);$('weekRange').textContent=nice(s)+' – '+nice(e)+(saved?' · '+(saved.automatic?'Automatically generated':'Saved'):' · Live preview');$('weeklyReport').textContent=saved?saved.text:buildReport(s,e)}
+function openItem(id){let i=data.items.find(x=>x.id===id);if(!i)return;$('modalTitle').textContent='Edit item';$('itemId').value=i.id;['title','kind','priority','category','date','time','reminder','duration','notes','repeat'].forEach(k=>$(k).value=i[k]??'');$('itemModal').classList.add('show')}
+function newItem(date=selected){$('itemForm').reset();$('modalTitle').textContent='Add task or event';$('itemId').value='';$('date').value=date;$('duration').value=30;$('priority').value='normal';$('reminder').value='15';$('itemModal').classList.add('show')}
+function closeModal(){$('itemModal').classList.remove('show')}
+function complete(id){let i=data.items.find(x=>x.id===id);if(!i)return;$('summaryId').value=id;$('summaryPrompt').textContent=`${i.title} · ${i.category} · ${nice(i.date)}`;$('summaryText').value='';$('actualDuration').value=i.duration||30;$('summaryModal').classList.add('show')}
+function finish(id,summary,duration){let i=data.items.find(x=>x.id===id);if(!i)return;i.completed=true;i.summary=summary;i.actualDuration=Number(duration)||0;i.completedAt=new Date().toISOString();if(!i.seriesId)i.seriesId=i.id;scheduleNextOccurrence(i);persist();$('summaryModal').classList.remove('show');if(activeAlarm===id)stopAlarm();render()}
+function stopAlarm(){activeAlarm=null;$('alarm').classList.remove('show');try{if(window.alarmAudio){window.alarmAudio.pause();window.alarmAudio.currentTime=0}}catch(e){}}
+function triggerAlarm(i){if(activeAlarm)return;activeAlarm=i.id;$('alarmTitle').textContent=i.title;$('alarmDetail').textContent=`${nice(i.date)} ${i.time||''} · ${i.category} · ${priorityLabel(i.priority)} priority`; $('alarmSummary').value='';$('alarmDuration').value=i.duration||30;$('alarm').classList.add('show');playAlarm();if('Notification'in window&&Notification.permission==='granted')new Notification('Weekwise reminder',{body:i.title,tag:'weekwise-'+i.id})}
+function playAlarm(){try{let C=window.AudioContext||window.webkitAudioContext;if(!C)return;let c=new C(),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();let stop=()=>{try{o.stop();c.close()}catch(e){}};setTimeout(stop,1200);window.alarmAudio={pause:stop,currentTime:0}}catch(e){}}
+function checkReminders(){if(activeAlarm)return;let now=Date.now();for(let i of data.items){if(i.completed||!i.time||!i.reminder||fired.has(i.id))continue;let at=itemDateTime(i).getTime()-Number(i.reminder)*60000;if(now>=at&&now<itemDateTime(i).getTime()+3600000){fired.add(i.id);triggerAlarm(i);break}}}
+$('addBtn').onclick=()=>newItem();$('addSelected').onclick=()=>newItem();$('prev').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render()};$('next').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render()};$('todayBtn').onclick=()=>{viewDate=new Date();selected=iso(new Date());render()};$('cancelModal').onclick=closeModal;
+$('itemForm').onsubmit=e=>{e.preventDefault();let id=$('itemId').value||crypto.randomUUID(),old=data.items.find(x=>x.id===id);let obj={id,title:$('title').value.trim(),kind:$('kind').value,priority:$('priority').value,category:$('category').value,date:$('date').value,time:$('time').value,reminder:$('reminder').value,duration:$('duration').value,notes:$('notes').value,repeat:$('repeat').value,seriesId:old?.seriesId||id,completed:old?.completed||false,summary:old?.summary||'',actualDuration:old?.actualDuration||0,completedAt:old?.completedAt||null};if(old)data.items=data.items.map(x=>x.id===id?obj:x);else data.items.push(obj);fired.delete(id);persist();closeModal();selected=obj.date;viewDate=parseDate(obj.date);render()};
+$('summaryForm').onsubmit=e=>{e.preventDefault();let s=$('summaryText').value.trim();if(s.length<8)return;finish($('summaryId').value,s,$('actualDuration').value)};
+$('cancelSummary').onclick=()=>$('summaryModal').classList.remove('show');
+$('dismissAlarm').onclick=()=>{let s=$('alarmSummary').value.trim();if(s.length<8){$('alarmSummary').focus();return}finish(activeAlarm,s,$('alarmDuration').value)};
+document.addEventListener('click',e=>{let open=e.target.closest('[data-open]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]'),done=e.target.closest('[data-complete]');if(open)openItem(open.dataset.open);if(edit)openItem(edit.dataset.edit);if(done)complete(done.dataset.complete);if(del&&confirm('Delete this item?')){data.items=data.items.filter(i=>i.id!==del.dataset.delete);persist();render()}});
+$('notifyBtn').onclick=async()=>{if(!('Notification'in window)){alert('This browser does not support notifications.');return}let p=await Notification.requestPermission();$('notifyBtn').textContent=p==='granted'?'Reminders enabled':'Permission not granted';alert(p==='granted'?'Notifications enabled. Keep Weekwise open for scheduled reminder checks.':'Notification permission was not granted.')};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('overviewTab').classList.toggle('hidden',b.dataset.tab!=='overview');$('weeklyTab').classList.toggle('hidden',b.dataset.tab!=='weekly');renderReport()});
+$('saveReport').onclick=()=>{let [s,e]=weekBounds(iso(new Date()));let ok=saveWeeklyReport(s,e,false);renderReport();alert(ok?'Weekly report saved.':'A report for this week already exists.');};
+$('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText($('weeklyReport').textContent);alert('Report copied.')}catch(e){alert('Copy is unavailable in this browser context.')}};
+$('historyReports').onclick=()=>{let reports=data.reports||[];$('savedReports').innerHTML=reports.length?reports.map((r,n)=>`<div class="item"><div class="itemtop"><div><strong>${nice(r.start)} – ${nice(r.end)}</strong><div class="meta">${r.automatic?'Automatically generated':'Manually saved'} · ${new Date(r.savedAt).toLocaleString()}</div></div><button class="small" data-report="${n}">Open</button></div></div>`).join(''):'<div class="empty">No saved reports yet. Your first automatic report is created Sunday evening.</div>';$('reportModal').classList.add('show')};
+$('savedReports').addEventListener('click',e=>{let b=e.target.closest('[data-report]');if(!b)return;let r=data.reports[Number(b.dataset.report)];if(r){$('weekRange').textContent=nice(r.start)+' – '+nice(r.end)+' · Saved report';$('weeklyReport').textContent=r.text;$('reportModal').classList.remove('show');document.querySelector('[data-tab=weekly]').click()}});
+$('closeReports').onclick=()=>$('reportModal').classList.remove('show');
+render();setInterval(()=>{checkReminders();renderCountdowns();autoGenerateWeeklyReport()},15000);
+</script>
+</body></html>
