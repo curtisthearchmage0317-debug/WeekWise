@@ -18,6 +18,27 @@
 @media(max-width:850px){.layout{grid-template-columns:1fr}.day{min-height:76px}.app{padding:13px}.panel{padding:13px}}
 @media(max-width:480px){.day{min-height:62px;padding:4px}.daynum{margin-bottom:2px}.pill{font-size:9px;padding:2px 3px}.weekdays div{font-size:10px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.brand{font-size:22px}.top{align-items:flex-start;flex-direction:column}}
 </style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+window.weekWiseOneSignalReady = new Promise((resolve) => {
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      await OneSignal.init({
+        appId: "00e075d9-cc3b-4dfe-82ed-1ee8cedabecb",
+        serviceWorkerPath: "/WeekWise/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/WeekWise/" },
+        autoResubscribe: true
+      });
+      window.weekWiseOneSignal = OneSignal;
+      resolve(OneSignal);
+    } catch (error) {
+      console.error("WeekWise push initialization failed", error);
+      resolve(null);
+    }
+  });
+});
+</script>
 </head>
 <body>
 <div class="app">
@@ -80,7 +101,7 @@ const $=id=>document.getElementById(id);
 const STORE='weekwise_data_v1';
 let data=load(), viewDate=new Date(), selected=iso(new Date()), activeAlarm=null, fired=new Set(), audioContext=null;
 function load(){try{return JSON.parse(localStorage.getItem(STORE))||{items:[],reports:[]}}catch(e){return{items:[],reports:[]}}}
-function persist(){localStorage.setItem(STORE,JSON.stringify(data))}
+function persist(){localStorage.setItem(STORE,JSON.stringify(data));if(window.weekWisePushEnabled)syncWeekWiseSchedules()}
 function iso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function parseDate(s){return new Date(s+'T00:00:00')}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -153,7 +174,27 @@ $('summaryForm').onsubmit=e=>{e.preventDefault();let s=$('summaryText').value.tr
 $('cancelSummary').onclick=()=>$('summaryModal').classList.remove('show');
 $('dismissAlarm').onclick=stopAlarm;
 document.addEventListener('click',e=>{let open=e.target.closest('[data-open]'),edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]'),done=e.target.closest('[data-complete]');if(open)openItem(open.dataset.open);if(edit)openItem(edit.dataset.edit);if(done)complete(done.dataset.complete);if(del&&confirm('Delete this item?')){data.items=data.items.filter(i=>i.id!==del.dataset.delete);persist();render()}});
-$('notifyBtn').onclick=async()=>{try{if('Notification'in window){let p=await Notification.requestPermission();$('notifyBtn').textContent=p==='granted'?'Notifications enabled':'Permission not granted';}if(window.AudioContext||window.webkitAudioContext){let C=window.AudioContext||window.webkitAudioContext;audioContext=audioContext||new C();await audioContext.resume();}alert('Notification permission and alarm audio are ready where this browser supports them. Keep WeekWise open for scheduled alerts. iPhone background push requires an additional server setup.');}catch(e){alert('This browser could not enable notification or audio permission.')}};
+const PUSH_DEVICE_KEY='weekwise_push_device_v1';
+function getPushDeviceId(){let id=localStorage.getItem(PUSH_DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(PUSH_DEVICE_KEY,id)}return id}
+function getPushApiUrl(){return localStorage.getItem('weekwise_push_api_url')||''}
+async function syncWeekWiseSchedules(){const api=getPushApiUrl();if(!api||!window.weekWisePushEnabled)return;try{const response=await fetch(api.replace(/\\/$/,'')+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:getPushDeviceId(),items:data.items})});if(!response.ok)throw new Error('Schedule sync failed: '+response.status);const result=await response.json();console.info('WeekWise background reminders synced',result.scheduled)}catch(error){console.error(error);}}
+$('notifyBtn').onclick=async()=>{try{
+ let api=getPushApiUrl();
+ if(!api){api=prompt('Paste your Cloudflare Worker URL (for example, https://weekwise-push.your-subdomain.workers.dev):');if(!api)return;if(!/^https:\\/\\/[a-z0-9.-]+\\.workers\\.dev$/i.test(api.trim())){alert('Please enter the HTTPS workers.dev URL shown in your Cloudflare Worker.');return;}api=api.trim().replace(/\\/$/,'');localStorage.setItem('weekwise_push_api_url',api)}
+ const OneSignal=await window.weekWiseOneSignalReady;if(!OneSignal)throw new Error('OneSignal did not initialize. Refresh the page and try again.');
+ if(!OneSignal.Notifications.isPushSupported())throw new Error('Push notifications are not supported in this browser.');
+ const permissionRequest=OneSignal.Notifications.requestPermission();
+ if(window.AudioContext||window.webkitAudioContext){let C=window.AudioContext||window.webkitAudioContext;audioContext=audioContext||new C();await audioContext.resume();}
+ await permissionRequest;
+ if(!OneSignal.Notifications.permission){$('notifyBtn').textContent='Notifications blocked';alert('Allow notifications in your browser or device settings, then try again.');return;}
+ await OneSignal.login(getPushDeviceId());
+ await OneSignal.User.PushSubscription.optIn();
+ window.weekWisePushEnabled=true;
+ $('notifyBtn').textContent='Background reminders enabled';
+ await syncWeekWiseSchedules();
+ alert('Background reminders are connected on this device. Your tasks and events with times have been synced to the scheduler.');
+ }catch(e){console.error(e);alert('Could not enable background reminders: '+e.message)}};
+window.weekWiseOneSignalReady.then(async OneSignal=>{if(OneSignal&&OneSignal.Notifications.permission&&OneSignal.User.PushSubscription.optedIn){try{await OneSignal.login(getPushDeviceId());window.weekWisePushEnabled=true;$('notifyBtn').textContent='Background reminders enabled';syncWeekWiseSchedules()}catch(e){console.error(e)}}});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('overviewTab').classList.toggle('hidden',b.dataset.tab!=='overview');$('weeklyTab').classList.toggle('hidden',b.dataset.tab!=='weekly');renderReport()});
 $('saveReport').onclick=()=>{let [s,e]=weekBounds(iso(new Date()));let ok=saveWeeklyReport(s,e,false);renderReport();alert(ok?'Weekly report saved.':'A report for this week already exists.');};
 $('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText($('weeklyReport').textContent);alert('Report copied.')}catch(e){alert('Copy is unavailable in this browser context.')}};
