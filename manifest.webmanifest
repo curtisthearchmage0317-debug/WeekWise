@@ -9,9 +9,9 @@
   "theme_color": "#07143f",
   "icons": [
     {
-      "src": "./weekwise-icon.png",
-      "sizes": "192x192",
-      "type": "image/png",
+      "src": "./weekwise-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ]
