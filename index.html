@@ -69,7 +69,7 @@ window.weekWiseOneSignalReady = new Promise((resolve) => {
    <section id="weeklyTab" class="hidden"><h3>Weekly update</h3><div class="meta" id="weekRange"></div><div id="weeklyReport" class="report" style="margin-top:10px"></div><div style="display:flex;gap:7px;margin-top:10px"><button class="small" id="saveReport">Save this report</button><button class="small secondary" id="copyReport">Copy</button><button class="small secondary" id="historyReports">Saved reports</button></div><div class="meta" style="margin-top:10px">Reports summarize completed tasks and logged time. Review at the end of each week.</div></section>
   </aside>
  </div>
- <div class="foot">Your data is stored in this browser on this device. Export a backup regularly. Reminder delivery depends on browser permissions and whether this app remains open.</div>
+ <div class="foot">Your data is stored in this browser on this device. Export a backup regularly. Background reminders are scheduled by WeekWise's cloud service and can arrive while this app is closed or your iPhone is locked, provided push notifications are enabled and the phone has network access. Custom in-app alarm tones require WeekWise to be open and active; background push uses your iPhone's notification sound.</div>
 </div>
 
 <div class="modalback" id="itemModal"><div class="modal"><h2 id="modalTitle">Add task or event</h2>
@@ -249,6 +249,11 @@ $('notifyBtn').onclick=async()=>{try{
  alert('Background reminders are connected on this device. Your tasks and events with times have been synced to the scheduler.');
  }catch(e){console.error(e);alert('Could not enable background reminders: '+e.message)}};
 window.weekWiseOneSignalReady.then(async OneSignal=>{if(OneSignal&&OneSignal.Notifications.permission&&OneSignal.User.PushSubscription.optedIn){try{await OneSignal.login(getPushDeviceId());window.weekWisePushEnabled=true;$('notifyBtn').textContent='Background reminders enabled';syncWeekWiseSchedules()}catch(e){console.error(e)}}});
+// Refresh the cloud schedule whenever the app returns to the foreground or reconnects.
+function refreshBackgroundReminderSchedule(){if(window.weekWisePushEnabled)syncWeekWiseSchedules()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshBackgroundReminderSchedule()});
+window.addEventListener('pageshow',refreshBackgroundReminderSchedule);
+window.addEventListener('online',refreshBackgroundReminderSchedule);
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('overviewTab').classList.toggle('hidden',b.dataset.tab!=='overview');$('weeklyTab').classList.toggle('hidden',b.dataset.tab!=='weekly');renderReport()});
 $('saveReport').onclick=()=>{let [s,e]=weekBounds(iso(new Date()));let ok=saveWeeklyReport(s,e,false);renderReport();alert(ok?'Weekly report saved.':'A report for this week already exists.');};
 $('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText($('weeklyReport').textContent);alert('Report copied.')}catch(e){alert('Copy is unavailable in this browser context.')}};
