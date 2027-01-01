@@ -177,10 +177,10 @@ document.addEventListener('click',e=>{let open=e.target.closest('[data-open]'),e
 const PUSH_DEVICE_KEY='weekwise_push_device_v1';
 function getPushDeviceId(){let id=localStorage.getItem(PUSH_DEVICE_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(PUSH_DEVICE_KEY,id)}return id}
 function getPushApiUrl(){return localStorage.getItem('weekwise_push_api_url')||''}
-async function syncWeekWiseSchedules(){const api=getPushApiUrl();if(!api||!window.weekWisePushEnabled)return;try{const response=await fetch(api.replace(/\\/$/,'')+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:getPushDeviceId(),items:data.items})});if(!response.ok)throw new Error('Schedule sync failed: '+response.status);const result=await response.json();console.info('WeekWise background reminders synced',result.scheduled)}catch(error){console.error(error);}}
+async function syncWeekWiseSchedules(){const api=getPushApiUrl();if(!api||!window.weekWisePushEnabled)return;try{const response=await fetch(api.replace(/\/$/,'')+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:getPushDeviceId(),items:data.items})});if(!response.ok)throw new Error('Schedule sync failed: '+response.status);const result=await response.json();console.info('WeekWise background reminders synced',result.scheduled)}catch(error){console.error(error);}}
 $('notifyBtn').onclick=async()=>{try{
  let api=getPushApiUrl();
- if(!api){api=prompt('Paste your Cloudflare Worker URL (for example, https://weekwise-push.your-subdomain.workers.dev):');if(!api)return;if(!/^https:\\/\\/[a-z0-9.-]+\\.workers\\.dev$/i.test(api.trim())){alert('Please enter the HTTPS workers.dev URL shown in your Cloudflare Worker.');return;}api=api.trim().replace(/\\/$/,'');localStorage.setItem('weekwise_push_api_url',api)}
+ if(!api){api=prompt('Paste your Cloudflare Worker URL (for example, https://weekwise-push.your-subdomain.workers.dev):');if(!api)return;if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(api.trim())){alert('Please enter the HTTPS workers.dev URL shown in your Cloudflare Worker.');return;}api=api.trim().replace(/\\/$/,'');localStorage.setItem('weekwise_push_api_url',api)}
  const OneSignal=await window.weekWiseOneSignalReady;if(!OneSignal)throw new Error('OneSignal did not initialize. Refresh the page and try again.');
  if(!OneSignal.Notifications.isPushSupported())throw new Error('Push notifications are not supported in this browser.');
  const permissionRequest=OneSignal.Notifications.requestPermission();
